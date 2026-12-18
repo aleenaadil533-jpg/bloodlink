@@ -1,0 +1,12 @@
+{
+  "name": "bloodlink",
+  "version": "0.3.0",
+  "description": "Single page application for managing blood donors and matching them to urgent requests",
+  "private": true,
+  "scripts": {
+    "test": "node tests/e2e.test.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
