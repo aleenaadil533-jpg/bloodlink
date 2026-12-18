@@ -254,14 +254,20 @@ function refreshCities() {
 }
 
 /* ================================================================
-   Routing
+   SPA routing – one page, four views, switched by the URL hash.
+   #dashboard, #donors, #requests and #backup never reload the page;
+   the browser's Back button and bookmarks still work.
    ================================================================ */
 const VIEWS = ['dashboard', 'donors', 'requests', 'backup'];
+const current = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
 function route() {
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+  const v = current();
   for (const name of VIEWS) $('view-' + name).hidden = name !== v;
-  for (const a of document.querySelectorAll('#nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v) || a.removeAttribute('aria-current');
-  for (const a of document.querySelectorAll('#nav a')) { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); }
+  for (const a of document.querySelectorAll('#nav a')) {
+    if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  document.title = `BloodLink · ${v[0].toUpperCase()}${v.slice(1)}`;
   render(v);
   window.scrollTo(0, 0);
 }
@@ -271,7 +277,7 @@ function render(v) {
   if (v === 'requests') renderRequests();
   if (v === 'backup') renderBackup();
 }
-const current = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+/** every change to the data goes through here: save, then re-draw the current view */
 function changed() { save(); refreshCities(); render(current()); }
 
 /* ================================================================
