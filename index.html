@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BloodLink</title>
+<meta name="claude:search" content="BloodLink is a single-page app that a volunteer blood-donor coordinator uses to register donors, track urgent blood requests and match each request to compatible donors who are eligible to give today. It has a dashboard of available donors by blood group and city, a request tracker that moves requests from open to contacted to fulfilled, and JSON backup and restore. Red-and-white donor-registry style, like a blood bank management tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#dashboard" aria-label="BloodLink home">
+      <svg viewBox="0 0 24 32" width="22" height="29" aria-hidden="true"><path d="M12 1C9 7 2 14 2 21a10 10 0 0 0 20 0C22 14 15 7 12 1z" fill="currentColor"/></svg>
+      BloodLink
+    </a>
+    <nav id="nav" aria-label="Main">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#donors">Donors</a>
+      <a href="#requests">Requests</a>
+      <a href="#backup">Backup</a>
+    </nav>
+  </div>
+</header>
+
+<p id="store-warn" class="warn wrap" hidden>This browser is not letting BloodLink save. Your changes will be lost when you close the page, so export a backup before you leave.</p>
+
+<main>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="view-dashboard" class="view">
+  <div class="band">
+    <div class="wrap hero">
+      <div class="hero-text">
+        <h1>Find a donor who can give today</h1>
+        <p>Choose the patient's blood group and city. BloodLink lists every compatible donor whose three-month rest has ended.</p>
+        <form id="quick" class="quick" autocomplete="off">
+          <label>Patient's blood group
+            <select id="q-group"></select>
+          </label>
+          <label>City
+            <input id="q-city" list="city-list" value="Lahore" required>
+          </label>
+          <button class="primary light" type="submit">Find donors</button>
+        </form>
+      </div>
+      <div class="hero-drop" aria-live="polite">
+        <svg viewBox="0 0 200 260" class="drop" aria-hidden="true">
+          <path d="M100 6C78 52 18 108 18 164a82 82 0 0 0 164 0C182 108 122 52 100 6z"/>
+          <text id="drop-text" x="100" y="190" text-anchor="middle">B+</text>
+        </svg>
+        <div>
+          <p class="drop-label">Can receive red cells from</p>
+          <div id="drop-chips" class="chips"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="quick-out" class="quick-out"></div>
+    <p id="sample-note" class="small muted" hidden>You are looking at sample data with made-up names and numbers. Clear it under Backup when you start using BloodLink for real.</p>
+
+    <div id="stats" class="stats"></div>
+
+    <h2>Available donors by blood group and city</h2>
+    <p class="muted">Each cell counts donors who can give today. Darker cells have more donors.</p>
+    <div class="scroll"><table id="matrix" class="matrix"></table></div>
+
+    <h2>Who can give to whom</h2>
+    <p class="muted">Red-cell compatibility. Read across a row: a patient with that group can receive from each marked donor group.</p>
+    <div class="scroll"><table id="compat" class="compat"></table></div>
+  </div>
+</section>
+
+<!-- ============ DONORS ============ -->
+<section id="view-donors" class="view" hidden>
+  <div class="wrap">
+    <h1 class="page-title">Donors</h1>
+    <div class="split">
+      <form id="donor-form" class="card form" autocomplete="off" novalidate>
+        <h2 id="donor-form-title">Add a donor</h2>
+        <input type="hidden" id="d-id">
+        <label>Full name <input id="d-name" required maxlength="80"></label>
+        <div class="two">
+          <label>Blood group <select id="d-group" required></select></label>
+          <label>City <input id="d-city" list="city-list" required maxlength="40"></label>
+        </div>
+        <label><span>Area <span class="opt">(optional)</span></span> <input id="d-area" maxlength="60"></label>
+        <label>Phone <input id="d-phone" type="tel" inputmode="tel" placeholder="03xx-xxxxxxx" required maxlength="20"></label>
+        <label><span>Last donation date <span class="opt">(leave empty if never)</span></span> <input id="d-last" type="date"></label>
+        <label><span>Notes <span class="opt">(optional)</span></span> <textarea id="d-notes" rows="2" maxlength="300"></textarea></label>
+        <p id="d-err" class="err" role="alert"></p>
+        <div class="row">
+          <button class="primary" type="submit" id="d-save">Add donor</button>
+          <button class="ghost" type="button" id="d-cancel" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <div class="list-area">
+        <div class="filters card">
+          <label class="grow">Search name, phone or area <input id="f-text" type="search"></label>
+          <label>Blood group <select id="f-group"><option value="">Any</option></select></label>
+          <label>City <input id="f-city" list="city-list" placeholder="Any"></label>
+          <label>Status
+            <select id="f-avail">
+              <option value="">All</option>
+              <option value="available">Can give today</option>
+              <option value="resting">Resting</option>
+            </select>
+          </label>
+          <label class="check"><input id="f-compat" type="checkbox"> Include compatible groups</label>
+        </div>
+        <p id="donor-count" class="small muted"></p>
+        <div class="scroll"><table class="donors stack"><thead><tr><th>Donor</th><th>Group</th><th>Phone</th><th>Last donation</th><th>Status</th><th>Actions</th></tr></thead><tbody id="donor-rows"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REQUESTS ============ -->
+<section id="view-requests" class="view" hidden>
+  <div class="wrap">
+    <h1 class="page-title">Blood requests</h1>
+    <div class="split">
+      <form id="req-form" class="card form" autocomplete="off" novalidate>
+        <h2>New request</h2>
+        <label>Patient or case <input id="r-patient" required maxlength="80" placeholder="e.g. Surgery, thalassemia transfusion"></label>
+        <div class="two">
+          <label>Blood group needed <select id="r-group" required></select></label>
+          <label>Units <input id="r-units" type="number" min="1" max="20" value="1" required></label>
+        </div>
+        <div class="two">
+          <label>City <input id="r-city" list="city-list" required maxlength="40"></label>
+          <label>Hospital <input id="r-hospital" maxlength="80"></label>
+        </div>
+        <div class="two">
+          <label>Requester's phone <input id="r-contact" type="tel" inputmode="tel" required maxlength="20"></label>
+          <label>Needed by <input id="r-needed" type="date"></label>
+        </div>
+        <label><span>Notes <span class="opt">(optional)</span></span> <textarea id="r-notes" rows="2" maxlength="300"></textarea></label>
+        <p id="r-err" class="err" role="alert"></p>
+        <button class="primary" type="submit">Create request</button>
+      </form>
+
+      <div class="list-area">
+        <div class="tabs" role="tablist" id="req-tabs">
+          <button role="tab" data-f="active" aria-selected="true">Active</button>
+          <button role="tab" data-f="open">Open</button>
+          <button role="tab" data-f="contacted">Donor contacted</button>
+          <button role="tab" data-f="fulfilled">Fulfilled</button>
+          <button role="tab" data-f="all">All</button>
+        </div>
+        <div id="req-list" class="req-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BACKUP ============ -->
+<section id="view-backup" class="view" hidden>
+  <div class="wrap narrow">
+    <h1 class="page-title">Backup and restore</h1>
+    <p>BloodLink keeps all donor and request data in this browser on this device only. Nothing is sent to a server. Export a backup regularly, and use it to move your data to another device.</p>
+    <p id="store-info" class="small muted"></p>
+
+    <div class="card block">
+      <h2>Back up</h2>
+      <p>Saves donors, requests and donation history as one JSON file.</p>
+      <div class="row">
+        <button class="primary" id="b-export" type="button">Download backup file</button>
+        <button class="ghost" id="b-copy" type="button">Copy backup text</button>
+      </div>
+      <textarea id="b-text" class="code" rows="6" readonly hidden aria-label="Backup text"></textarea>
+    </div>
+
+    <div class="card block">
+      <h2>Restore</h2>
+      <p>Choose a BloodLink backup file. You will see what it holds before anything is replaced.</p>
+      <label class="file">Backup file <input id="b-file" type="file" accept=".json,application/json"></label>
+      <p id="b-err" class="err" role="alert"></p>
+    </div>
+
+    <div class="card block">
+      <h2>Test data</h2>
+      <p>Load the sample set, or add 500 made-up donors to check that search stays fast with a large list.</p>
+      <div class="row">
+        <button class="ghost" id="b-sample" type="button">Load sample data</button>
+        <button class="ghost" id="b-500" type="button">Add 500 test donors</button>
+        <button class="danger" id="b-clear" type="button">Delete all data</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<datalist id="city-list"></datalist>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlg-form">
+    <h3 id="dlg-title"></h3>
+    <p id="dlg-body"></p>
+    <label id="dlg-date-wrap" hidden>Donation date <input type="date" id="dlg-date"></label>
+    <div class="row end">
+      <button value="cancel" class="ghost" type="submit">Cancel</button>
+      <button value="ok" id="dlg-ok" class="primary" type="submit">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
