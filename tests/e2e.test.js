@@ -66,6 +66,13 @@ let failed = 0;
   await p.click('#b-500'); await p.goto(APP + '#donors');
   const t = await p.evaluate(()=>{ const el=document.getElementById('f-group'); el.value='B+'; const t0=performance.now(); el.dispatchEvent(new Event('input')); return performance.now()-t0; });
   ok(t<1000,'search+render 549 donors in '+t.toFixed(1)+' ms'); console.log(await p.textContent('#donor-count'));
+  // SPA routing: views switch by hash without a page reload
+  await p.goto(APP + '#dashboard');
+  await p.evaluate(() => { window.__noReload = true; });
+  await p.click('#nav a[href="#requests"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => window.__noReload === true && !document.getElementById('view-requests').hidden && document.getElementById('view-dashboard').hidden), 'SPA: nav switches view without reload');
+  await p.goBack(); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => window.__noReload === true && !document.getElementById('view-dashboard').hidden), 'SPA: back button returns to previous view');
   // mobile
   await p.setViewportSize({width:375,height:800}); await p.goto(APP + '#dashboard');
   const sw = await p.evaluate(()=>document.documentElement.scrollWidth); ok(sw<=375,'no horizontal overflow mobile '+sw);
